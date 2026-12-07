@@ -30,6 +30,41 @@
             -moz-osx-font-smoothing: grayscale;
         }
 
+        .phase-banner {
+            background: #0a0a0a;
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .phase-banner strong {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .phase-banner a {
+            color: #ffffff;
+            text-decoration: none;
+            border: 1px solid #333333;
+            background: #141414;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 400;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .phase-banner a:hover {
+            background: #1f1f1f;
+            border-color: #666666;
+        }
+
         .header {
             padding: 56px 24px 36px;
             border-bottom: 1px solid var(--border-color);
@@ -309,6 +344,12 @@
     </style>
 </head>
 <body>
+    <div class="phase-banner">
+        <span><strong>Newer Releases:</strong> Phase 1 showcase below &bull; Explore extended research &amp; formal proofs:</span>
+        <a href="phase2/main_phase2.pdf" target="_blank">Phase 2 Paper (PDF)</a>
+        <a href="phase3/main_phase3.pdf" target="_blank">Phase 3 Paper (PDF)</a>
+        <a href="https://github.com/dakshesh003/qm-project-website/tree/main/quantum_cert_lean" target="_blank">Lean 4 QuantumCert Suite</a>
+    </div>
     <div class="header">
         <div class="badge">Author: Dakshesh Das &bull; Independent Student Researcher</div>
         <h1>Numerical Investigation of Quantum Tunneling Through Non-Standard Barrier Geometries</h1>
@@ -323,7 +364,7 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
                 Download LaTeX &amp; Figures (.ZIP)
             </a>
-            <a href="https://github.com/dakshesh123-rgb/qm-project-website" class="btn-secondary" target="_blank">
+            <a href="https://github.com/dakshesh003/qm-project-website" class="btn-secondary" target="_blank">
                 GitHub Repository
             </a>
         </div>
@@ -466,7 +507,7 @@
         </div>
         
         <div class="footer">
-            <p>Quantum Mechanics Computational Research Project &bull; Dakshesh Das &bull; <a href="https://github.com/dakshesh123-rgb/qm-project-website" target="_blank">GitHub Repository</a> &bull; Built with pure Python, Matplotlib, and Chart.js</p>
+            <p>Quantum Mechanics Computational Research Project &bull; Dakshesh Das &bull; <a href="https://github.com/dakshesh003/qm-project-website" target="_blank">GitHub Repository</a> &bull; Built with pure Python, Matplotlib, and Chart.js</p>
         </div>
     </div>
 

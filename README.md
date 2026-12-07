@@ -3,7 +3,7 @@
 A computational quantum mechanics and formal-verification project by **Dakshesh Das** (`dakshesh236@gmail.com`).
 
 - **Live Project Site:** https://dakshesh003.github.io/qm-project-website/
-- **Lean 4 Workspace:** https://github.com/dakshesh003/lean_ai_workspace
+- **Lean 4 Verification (`QuantumCert`):** [`quantum_cert_lean/`](https://github.com/dakshesh003/qm-project-website/tree/main/quantum_cert_lean) (mirrored in full in this public repository)
 
 ---
 
@@ -27,8 +27,8 @@ Following an independent anomaly audit, the Phase 3 codebase and manuscript (`ph
 1. **Pillar 2 Wide-Domain TDSE & Exact Width (`W = 3.00`):** Expanded TDSE domain to `[-70, 70]` with launch `x0 = -24.0` (eliminating the $2{,}100\times$ tail-overlap/wall-reflection artifact at $\sigma = 4.0$: `1.479e-7` vs.\ exact $k$-integral `1.470e-7`), fixed the `151`-point `W = 3.02` fencepost error via a 150-cell grid (`W = 3.00`), evaluated the WKB ceiling at $E_{\min} = 0.85$ ($\gamma \le 8.6429$), and generated a non-trivial 25-bin quantized `BroadbandWkbCert`.
 2. **Pillar 1 Critical vs. Gap & Redheffer S-Matrix:** Replaced float64 transfer-matrix overflow with an unconditionally stable Redheffer star-product S-matrix (`|T + R - 1| <= 1.50e-12`), separated Anderson arithmetic mean $\langle T \rangle = 1.345 \times 10^{-4}$ from log-normal typical $T_{\mathrm{typ}} = 4.112 \times 10^{-10}$, and contrasted Fibonacci Cantor-gap decay ($E = 3.0$, $T = 2.860 \times 10^{-48}$) against critical-state transmission ($E = 2.4$, $T = 0.7467$).
 3. **Pillar 3 PAT Domain & CDT Multi-Level Shift:** Expanded PAT domain to `[-80, 80]` (boundary density $\le 8.97 \times 10^{-14}$) and documented the cosine drive $F_0 x \cos(\omega t)$ and multi-level shift ($u = 2.20$ vs.\ $2.405$).
-4. **Pillar 4 2D Control & AB Fragility:** Added explicit 2D potential equations, a $y$-uniform on-axis thinning control ($P_T = 0.7713$ vs.\ $0.2520$ nozzle and $0.0613$ slab), and 1-site/disorder AB ring fragility checks.
-5. **Pillar 5 3D Murphy–Good Scaling:** Adopted the consistent 3D planar supply function $N_{\mathrm{3D}}(E_x) = \frac{k_B T}{2\pi^2} \ln(1 + e^{(E_F - E_x)/k_B T})$ with $\ln(J_{\mathrm{3D}}/F^2)$ vs.\ $1/F$ (alongside 1D Landauer $J_{\mathrm{1D}}$ scaling as $F^1 e^{-b/F}$).
+4. **Pillar 4 2D Control & AB Fragility:** Added explicit 2D potential equations, a $y$-uniform on-axis thinning control ($P_T = 0.7713$ vs.\ $0.2520$ nozzle and $0.0613$ slab, refuting naive quantum funnel focusing), exact matched semi-infinite lead self-energy formulas $\Sigma_{L,R}$, and 1-site/disorder AB ring fragility checks.
+5. **Pillar 5 3D Murphy–Good Scaling:** Adopted the consistent 3D planar supply function $N_{\mathrm{3D}}(E_x) = \frac{k_B T}{2\pi^2} \ln(1 + e^{(E_F - E_x)/k_B T})$ with $\ln(J_{\mathrm{3D}}/F^2)$ vs.\ $1/F$ (alongside 1D Landauer $J_{\mathrm{1D}}$ scaling as $F^1 e^{-b/F}$), and explicitly documented the $V=0$ flat-collector ramp truncation and $E_{\max} = 2.50$ integration bound.
 
 ---
 
