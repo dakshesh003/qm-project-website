@@ -1,0 +1,439 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{authblk}
+\usepackage{graphicx}
+\usepackage{bm}
+\usepackage{hyperref}
+\usepackage{physics}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{microtype}
+
+\begin{document}
+
+\title{Numerical Investigation of Quantum Tunneling Through Non-Standard Barrier Geometries}
+
+\author{Dakshesh Das}
+\affil{Independent Student Researcher \\ \texttt{dakshesh236@gmail.com}}
+
+\date{\today}
+
+\begin{abstract}
+Standard quantum mechanics textbooks almost exclusively treat tunneling through rectangular barriers, since the constant-potential Schr\"{o}dinger equation is one of the few cases admitting a closed-form solution. This paper asks a straightforward question: how much does that simplification actually matter? To find out, we built a one-dimensional Schr\"{o}dinger equation solver from scratch in pure Python, validated it to sub-0.04\% accuracy against analytical models, and used it to compare tunneling through five distinct barrier profiles (rectangular, Gaussian, triangular, parabolic, and exponential) under identical height and width constraints. We find that the choice of geometry changes the transmission probability by several orders of magnitude --- at a barrier width of $W = 5.0$, the exponential profile transmits roughly $2.3 \times 10^{6}$ times more than the rectangular baseline. We connect this behavior to the established literature on barrier-shape modifications in cold field emission (the Nordheim function and Jensen's shape-factor framework), and define a generalized Shape Factor $S$ from the WKB integral that tracks these numerical differences quantitatively across arbitrary potentials. As secondary applications, the solver is used to reproduce double-well tunnel splitting, anharmonic Morse energy levels, periodic band structures, Anderson localization, resonant tunneling, and time-dependent wave packet dynamics.
+\end{abstract}
+
+\maketitle
+
+%---------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+%---------------------------------------------------------------
+
+The time-independent Schr\"{o}dinger equation (TISE) can be solved analytically for only a handful of idealized potentials: the infinite square well, the harmonic oscillator, the Coulomb potential, and a few others \cite{griffiths2018}. In courses on introductory quantum mechanics, tunneling is therefore taught almost exclusively with rectangular barriers, where $V(x)$ is piecewise constant and the wavefunction is a simple exponential decay inside the classically forbidden region.
+
+Real physical barriers, however, are never rectangular. The Coulomb barrier in nuclear fusion is roughly parabolic. Molecular potential energy surfaces are smooth curves. In condensed matter physics and field emission, an external electric field produces a triangular barrier, but image-charge interactions round off the barrier apex. In specialized domains such as cold field emission, this geometric sensitivity has long been recognized: the classical Fowler--Nordheim model \cite{fowler1928} requires correction by the Nordheim elliptic function $v(y)$ \cite{forbes2007}, and modern treatments generalize this via the Jensen shape-factor framework \cite{jensen2022} to model realistic emitter geometries.
+
+Despite its recognized importance in advanced nanodevice engineering, introductory pedagogy and general quantum mechanics curricula overwhelmingly default to the uncorrected rectangular model without quantifying the magnitude of error introduced by this assumption. If the shape of the barrier alters the tunneling rate by orders of magnitude, then classroom calculations based on the rectangle are, at best, rough qualitative estimates.
+
+The goal of this study is to systematically quantify \emph{how much} barrier geometry matters across general non-standard potentials. We compare five profiles under controlled height and width conditions, benchmark our results against the generalized WKB Shape Factor $S$ analogous to Jensen's shape-factor approach, and provide a lightweight, open-source Python implementation. As a secondary goal, we validate our numerical solver against a variety of standard quantum systems to demonstrate that the same computational framework can be applied broadly.
+
+%---------------------------------------------------------------
+\section{Computational Methodology}
+\label{sec:methods}
+%---------------------------------------------------------------
+
+\subsection{Finite Difference Discretization}
+The 1D TISE is discretized on a uniform grid of $N$ points with spacing $\Delta x$. Working in natural units ($\hbar = m = 1$), the central-difference approximation to the kinetic energy operator yields a tridiagonal Hamiltonian matrix:
+\begin{equation}
+    H_{ii} = \frac{1}{(\Delta x)^2} + V_i, \qquad H_{i,i\pm1} = -\frac{1}{2(\Delta x)^2}.
+\end{equation}
+The eigenvalue problem $H\bm{\psi} = E\bm{\psi}$ is then solved numerically.
+
+\subsection{Eigenvalue Solver}
+Eigenvalues are isolated by bisection on the Sturm sequence count of the tridiagonal matrix. For a given trial energy $\mu$, the number of eigenvalues below $\mu$ can be determined exactly by a single $O(N)$ recurrence, without forming any large intermediate matrices. The search bounds are set using the Gershgorin circle theorem to guarantee that no eigenvalue is missed. Bisection proceeds to a tolerance of $10^{-12}$.
+
+Once an eigenvalue is found, the corresponding eigenvector is obtained by inverse iteration with partial pivoting, followed by Gram--Schmidt orthogonalization against all previously found states and normalization to $\int |\psi|^2\,dx = 1$.
+
+The entire solver is implemented in pure Python (approximately 350 lines) with no external dependencies. The numerical techniques draw on standard methods for tridiagonal eigenvalue problems \cite{press2007} and computational quantum mechanics \cite{koonin1990}.
+
+\subsection{Transmission Coefficient}
+For scattering problems, we use a backward-propagation transfer matrix method \cite{jonsson2004}. Starting from a pure outgoing plane wave $\psi(x) = e^{ikx}$ on the far right, the finite-difference recurrence is iterated leftward through the potential. The incident and reflected amplitudes are then extracted from the asymptotic wavefunction on the left, and the transmission coefficient is $T = 1/|A_{\text{inc}}|^2$.
+
+\subsection{Solver Verification}
+\label{sec:verification}
+Table~\ref{tab:verification} compares the first six numerical eigenvalues of the infinite square well and the harmonic oscillator against their known analytical values. All errors are below 0.04\%.
+
+\begin{table}[h]
+\centering
+\caption{Numerical vs.\ analytical eigenvalues. Infinite well: $L = 1.0$, $N = 300$ interior grid points. Harmonic oscillator: $\omega = 1.0$, $N = 500$, $x \in [-8,8]$.}
+\label{tab:verification}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+System & State & Analytical & Numerical & Error (\%) \\
+\midrule
+Infinite Well     & $n=1$ & 4.9348  & 4.9348  & 0.0009 \\
+Infinite Well     & $n=2$ & 19.7392 & 19.7385 & 0.0036 \\
+Infinite Well     & $n=3$ & 44.4132 & 44.4096 & 0.0082 \\
+Infinite Well     & $n=4$ & 78.9568 & 78.9454 & 0.0145 \\
+Infinite Well     & $n=5$ & 123.370 & 123.342 & 0.0227 \\
+Infinite Well     & $n=6$ & 177.653 & 177.595 & 0.0327 \\
+\midrule
+Harmonic Osc.     & $n=0$ & 0.5000  & 0.4999  & 0.0064 \\
+Harmonic Osc.     & $n=1$ & 1.5000  & 1.4998  & 0.0107 \\
+Harmonic Osc.     & $n=2$ & 2.5000  & 2.4996  & 0.0167 \\
+Harmonic Osc.     & $n=3$ & 3.5000  & 3.4992  & 0.0230 \\
+Harmonic Osc.     & $n=4$ & 4.5000  & 4.4987  & 0.0293 \\
+Harmonic Osc.     & $n=5$ & 5.5000  & 5.4980  & 0.0356 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Convergence with Grid Refinement}
+To confirm that the errors in Table~\ref{tab:verification} are controlled by the grid spacing and not by a systematic bug, we computed the ground-state energy of the infinite square well at six different resolutions. Table~\ref{tab:convergence} and Figure~\ref{fig:convergence} show that the error decreases quadratically with $\Delta x$, verifying the expected $O(\Delta x^2)$ second-order accuracy of the central-difference operator.
+
+\begin{table}[h]
+\centering
+\caption{Convergence of the ground-state energy of the infinite square well ($E_{\text{exact}} = \pi^2/2 \approx 4.93480$). Error scales as $O(\Delta x^2)$.}
+\label{tab:convergence}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$N$ & $\Delta x$ & $E_{\text{numerical}}$ & Error (\%) \\
+\midrule
+50   & 0.0196 & 4.93324 & 0.0316 \\
+100  & 0.0099 & 4.93440 & 0.0081 \\
+200  & 0.0050 & 4.93470 & 0.0020 \\
+400  & 0.0025 & 4.93478 & 0.0005 \\
+800  & 0.0012 & 4.93480 & 0.0001 \\
+1600 & 0.0006 & 4.93480 & 0.00003 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{figures/convergence.png}
+\caption{Log-log convergence plot of relative error versus grid spacing $\Delta x$ for the infinite well ground state, confirming $O(\Delta x^2)$ theoretical scaling.}
+\label{fig:convergence}
+\end{figure}
+
+%---------------------------------------------------------------
+\section{Results: Barrier Geometry and Tunneling}
+\label{sec:tunneling}
+%---------------------------------------------------------------
+
+\subsection{Experimental Setup}
+All tunneling calculations use a grid of $N = 800$ points on $x \in [-10, 10]$ ($\Delta x = 0.025$). The barrier maximum is $V_0 = 5.0$ and the incident particle energy is $E = 1.0$ (20\% of $V_0$). The barrier width $W$ is swept from 0.5 to 5.0. Five profiles are compared, all sharing the same peak height $V_0$ and the same support width $W$:
+
+\begin{itemize}
+    \item \textbf{Rectangular:} $V(x) = V_0$ for $|x| \le W/2$.
+    \item \textbf{Parabolic:} $V(x) = V_0\,[1 - (2x/W)^2]$ for $|x| \le W/2$.
+    \item \textbf{Triangular:} $V(x) = V_0\,[1 - |2x/W|]$ for $|x| \le W/2$.
+    \item \textbf{Gaussian:} $V(x) = V_0\,\exp(-x^2/2\sigma^2)$, $\sigma = W/4$.
+    \item \textbf{Exponential:} $V(x) = V_0\,\exp(-|4x/W|)$ for $|x| \le W/2$.
+\end{itemize}
+
+Figure~\ref{fig:barrier_profiles} illustrates the five potential profiles superimposed at $W = 3.0$, highlighting the stark difference in enclosed potential area.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/barrier_profiles.png}
+\caption{Overlay of the five barrier geometries evaluated under fixed $W=3.0$ and $V_0=5.0$, with incident energy $E=1.0$ indicated.}
+\label{fig:barrier_profiles}
+\end{figure}
+
+It is important to note that while all profiles share the same peak height, their integrated areas (the ``amount of potential'' the particle must traverse) differ substantially. The rectangular barrier has the largest area, and the exponential has the smallest. This difference in area is, in fact, the key physical reason for the different transmission rates.
+
+\subsection{Transmission Results}
+
+Table~\ref{tab:transmission} shows the computed transmission coefficient $T$ for each barrier profile at five representative widths, and Figure~\ref{fig:shape_factor} shows the continuous logarithmic decay across the entire parameter sweep.
+
+\begin{table}[h]
+\centering
+\caption{Transmission coefficient $T$ for each barrier profile at selected widths. Parameters: $V_0 = 5.0$, $E = 1.0$.}
+\label{tab:transmission}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$W$ & Rectangular & Parabolic & Triangular & Gaussian & Exponential \\
+\midrule
+1.0 & $8.9 \times 10^{-3}$ & $5.2 \times 10^{-2}$ & $1.3 \times 10^{-1}$ & $7.5 \times 10^{-2}$ & $1.8 \times 10^{-1}$ \\
+2.0 & $3.1 \times 10^{-5}$ & $9.7 \times 10^{-4}$ & $5.7 \times 10^{-3}$ & $1.9 \times 10^{-3}$ & $1.2 \times 10^{-2}$ \\
+3.0 & $1.1 \times 10^{-7}$ & $1.7 \times 10^{-5}$ & $2.4 \times 10^{-4}$ & $4.8 \times 10^{-5}$ & $7.2 \times 10^{-4}$ \\
+4.0 & $3.7 \times 10^{-10}$ & $3.0 \times 10^{-7}$ & $1.0 \times 10^{-5}$ & $1.2 \times 10^{-6}$ & $4.6 \times 10^{-5}$ \\
+5.0 & $1.3 \times 10^{-12}$ & $5.2 \times 10^{-9}$ & $4.4 \times 10^{-7}$ & $3.0 \times 10^{-8}$ & $3.0 \times 10^{-6}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $W = 5.0$, the exponential barrier transmits $3.0 \times 10^{-6}$ compared to $1.3 \times 10^{-12}$ for the rectangular barrier --- a ratio of approximately $2.3 \times 10^{6}$. The discrepancy grows with increasing width because the exponents in the tunneling decay are proportional to $W$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/shape_factor.png}
+\caption{Logarithmic transmission probability $\log_{10}(T)$ versus barrier width $W$ for the five geometries. Steeper slopes reflect larger integrated barrier areas.}
+\label{fig:shape_factor}
+\end{figure}
+
+\subsection{The Shape Factor and Connection to Field Emission}
+The WKB approximation gives the tunneling probability as $T \sim \exp(-2\gamma)$, where $\gamma$ is the Gamow decay exponent:
+\begin{equation}
+    \gamma = \int_{x_1}^{x_2} \sqrt{2[V(x) - E]}\,dx.
+\end{equation}
+In cold field emission theory, the classical triangular barrier is modified by image-charge rounding, scaling the Gamow exponent by the Nordheim function $v(y)$ \cite{forbes2007}, which Jensen et al.\ \cite{jensen2022} generalized into a shape-factor formulation for curved emitter tips. 
+
+Analogously, for arbitrary non-standard barrier profiles, we define a dimensionless \textbf{Shape Factor ($S$)} as the ratio of the Gamow exponent of the profile to that of the rectangular reference:
+\begin{equation}
+    S = \frac{\gamma_{\text{shape}}}{\gamma_{\text{rect}}}.
+\end{equation}
+Since $S < 1$ for any profile that dips below $V_0$ within its support, $S$ measures the geometric reduction in tunneling resistance relative to the rectangular baseline. 
+
+Table~\ref{tab:shapefactor} compares the WKB-predicted Shape Factor with the exact numerical transmission at $W = 3.0$, and Figure~\ref{fig:shape_factor_correlation} illustrates the correlation between $S$ and $\log_{10}(T)$.
+
+\begin{table}[h]
+\centering
+\caption{Shape Factor $S$ and numerical transmission at $W = 3.0$, $V_0 = 5.0$, $E = 1.0$. The WKB integral correctly ranks the barriers in order of increasing transmission.}
+\label{tab:shapefactor}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Barrier & Shape Factor $S$ & WKB Integral $\gamma$ & Numerical $T$ \\
+\midrule
+Rectangular & 1.000 & 8.496 & $1.07 \times 10^{-7}$ \\
+Parabolic   & 0.702 & 5.962 & $1.71 \times 10^{-5}$ \\
+Gaussian    & 0.628 & 5.338 & $4.77 \times 10^{-5}$ \\
+Triangular  & 0.533 & 4.527 & $2.41 \times 10^{-4}$ \\
+Exponential & 0.446 & 3.788 & $7.20 \times 10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{figures/shape_factor_correlation.png}
+\caption{Correlation between Shape Factor $S$ and numerical transmission probability $T$ on a logarithmic scale at $W=3.0$, demonstrating strong monotonic scaling.}
+\label{fig:shape_factor_correlation}
+\end{figure}
+
+As expected, $S$ decreases monotonically and the numerical $T$ increases monotonically in the exact same order. This confirms that the geometric integral captures the essential physics: a smaller effective barrier area means exponentially more tunneling.
+
+\textbf{Limitations of the WKB approach.} The WKB approximation breaks down near classical turning points where $V(x) \approx E$. For smooth barriers (Gaussian, parabolic), this breakdown is mild because the wavefunction transitions gradually. For the rectangular barrier, the potential jumps discontinuously and the WKB connection formulas are needed. In practice, the WKB prediction provides the correct qualitative ranking and approximate magnitude, but the exact numerical ratio between barriers requires the full numerical calculation.
+
+\subsection{Area-Normalized Comparison}
+\label{sec:area-normalized}
+A natural objection to the results above is that the different barrier profiles, while sharing the same peak height $V_0$ and support width $W$, enclose very different integrated areas $A = \int V(x)\,dx$. The rectangular barrier has area $A_{\text{rect}} = V_0 W = 15.0$, while the exponential barrier encloses only $A_{\text{exp}} \approx 6.5$ --- less than half. One might therefore ask: is the orders-of-magnitude transmission difference really a ``shape effect,'' or simply a consequence of encountering less total barrier material?
+
+To isolate the role of curvature from that of area, we rescaled each barrier's peak height so that all five profiles share the same integrated area $A = 15.0$ (equal to the rectangular reference). Table~\ref{tab:area_normalized} shows the result.
+
+\begin{table}[h]
+\centering
+\caption{Area-normalized transmission comparison. Each barrier profile is scaled to the same integrated area $A = 15.0$ at $W = 3.0$, $E = 1.0$.}
+\label{tab:area_normalized}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Barrier & $V_0^{\text{scaled}}$ & $A$ & $T$ & $\log_{10} T$ & $T / T_{\text{rect}}$ \\
+\midrule
+Rectangular & 5.0  & 15.0 & $1.1 \times 10^{-7}$ & $-6.96$ & 1.0 \\
+Parabolic   & 7.5  & 15.0 & $3.5 \times 10^{-7}$ & $-6.45$ & 3.2 \\
+Gaussian    & 8.4  & 15.0 & $3.7 \times 10^{-7}$ & $-6.43$ & 3.4 \\
+Exponential & 11.6 & 15.0 & $4.2 \times 10^{-7}$ & $-6.38$ & 3.8 \\
+Triangular  & 10.0 & 15.0 & $5.6 \times 10^{-7}$ & $-6.26$ & 5.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The result is striking. Under the original (fixed $V_0$) comparison, the exponential barrier transmits $\sim 6{,}700\times$ more than the rectangular barrier. Under area normalization, this ratio collapses to $\sim 3.8\times$, and all five profiles produce transmissions within the same order of magnitude ($10^{-7}$). The Gamow exponents converge from a spread of $\Delta \gamma \approx 4.7$ to $\Delta \gamma \approx 0.9$.
+
+This confirms that the dominant mechanism driving the large transmission differences is the \emph{integrated barrier area} (or equivalently, the total ``amount of potential'' the particle must traverse), rather than the detailed curvature of the profile. The shape of the barrier does still produce a residual factor of $\sim 3$--$5\times$, which can be understood as a second-order correction from the distribution of the potential: a peaked barrier concentrates its height where the WKB integrand $\sqrt{V(x) - E}$ is largest, and this sublinear dependence on $V$ means the same total area produces a slightly smaller Gamow integral when concentrated in a narrow peak. Nevertheless, the orders-of-magnitude headline result is an area effect.
+
+%---------------------------------------------------------------
+\section{Additional Applications of the Solver}
+\label{sec:applications}
+%---------------------------------------------------------------
+
+The following subsections demonstrate the versatility of the numerical framework. Each application uses the same eigenvalue solver described in Section~\ref{sec:methods}, applied to a different potential.
+
+\subsection{Double-Well Tunnel Splitting}
+A symmetric double-well potential $V(x) = V_0(x^2 - a^2)^2/a^4$ was solved for the two lowest eigenstates. As shown in Figure~\ref{fig:double_well}, the ground state wavefunction is symmetric, and the first excited state is antisymmetric. At close well separation ($a = 1.5$, $V_0 = 8.0$), the energy splitting is $\Delta E = E_1 - E_0 \approx 0.012$, with $E_0 \approx 2.536$ and $E_1 \approx 2.548$. As $a$ increases and the central barrier grows, tunneling between the wells is suppressed and the splitting shrinks exponentially (reaching $\Delta E \approx 10^{-5}$ at large separations), consistent with the standard textbook result \cite{griffiths2018}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/double_well.png}
+\caption{Double-well potential and the symmetric ground state ($\psi_0$) and antisymmetric first excited state ($\psi_1$). Bottom panel: corresponding probability densities.}
+\label{fig:double_well}
+\end{figure}
+
+\subsection{Morse Potential and Molecular Vibrations}
+The Morse potential \cite{morse1929} $V(x) = D[1 - e^{-a(x-x_0)}]^2$ models anharmonic molecular bonds. With $D = 10.0$, $a = 1.0$, $x_0 = 0$, $N = 500$ points on $x \in [-3, 8]$, Table~\ref{tab:morse} compares numerical and analytical eigenvalues, and Figure~\ref{fig:morse_potential} plots the bound state wavefunctions offset by their energies.
+
+\begin{table}[h]
+\centering
+\caption{Morse potential energy levels. Analytical formula: $E_n = \omega(n+\tfrac{1}{2}) - \omega^2(n+\tfrac{1}{2})^2/(4D)$, where $\omega = a\sqrt{2D} = 4.472$. The first four bound states agree to better than 0.02\%. States $n \ge 4$ are near or above the dissociation threshold $D = 10.0$.}
+\label{tab:morse}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+State & Numerical & Analytical & $\Delta E$ & Error (\%) \\
+\midrule
+$n=0$ & 2.111 & 2.111 & ---   & 0.012 \\
+$n=1$ & 5.582 & 5.583 & 3.472 & 0.014 \\
+$n=2$ & 8.054 & 8.055 & 2.472 & 0.014 \\
+$n=3$ & 9.527 & 9.528 & 1.473 & 0.007 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/morse_potential.png}
+\caption{Morse potential with the lowest four calculated bound-state wavefunctions shifted to their respective energy eigenvalues. Energy level spacing $\Delta E$ visibly contracts.}
+\label{fig:morse_potential}
+\end{figure}
+
+The decreasing energy gap ($\Delta E = 3.47 \to 2.47 \to 1.47$) is the signature of anharmonicity. In a harmonic oscillator the gaps would all be equal. This compression of energy levels toward the dissociation energy $D$ is what allows real molecules to dissociate when given enough vibrational energy.
+
+\subsection{Periodic Lattice and Band Structure}
+Replacing the single well with a periodic array of five attractive Gaussian potentials (depth 12.0, spacing 3.0, width $\sigma = 0.5$, on a grid of $N = 800$ points), the eigenvalue spectrum organizes into bands. The lowest five eigenvalues cluster tightly around $E \approx -11.5$ (the valence band), while the next five span $E \in [-6.2, -5.0]$ (the conduction band). The gap between bands --- the band gap --- emerges naturally from the periodicity, illustrating how microscopic quantum mechanics gives rise to the electronic structure that determines whether a material is a conductor, semiconductor, or insulator.
+
+\subsection{Anderson Localization}
+Adding random disorder to the well depths (drawn uniformly from $[8, 16]$ instead of a fixed 12.0) destroys the extended Bloch-like states. The wavefunctions become exponentially localized around individual wells, with the ground state trapped in the single deepest potential. This is consistent with Anderson localization \cite{anderson1958} in one dimension, where any amount of disorder is sufficient to localize all states.
+
+\subsection{Resonant Tunneling}
+Using the transfer matrix method on a double-barrier system (two rectangular barriers of height 5.0, width 0.5, separated by a gap of 2.0), we swept the incident energy $E$ from 0.1 to 5.0 in steps of 0.005. As shown in Figure~\ref{fig:resonant_tunneling}, at most energies $T < 10^{-3}$. However, sharp resonance peaks emerge where the transmission approaches unity ($T \to 1$). This occurs because the de Broglie wavelength of the particle matches the cavity length, producing constructive interference --- the quantum analogue of a Fabry--P\'{e}rot resonator.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/resonant_tunneling.png}
+\caption{Transmission spectrum $T(E)$ across a double-barrier potential. Resonant transmission peaks approach unity where constructive interference occurs within the quantum cavity.}
+\label{fig:resonant_tunneling}
+\end{figure}
+
+\subsection{Wave Packet Scattering}
+The time-dependent Schr\"{o}dinger equation was integrated using the Crank--Nicolson scheme \cite{crank1947}, which is unconditionally stable and unitary (preserving the norm of the wavefunction to machine precision). This approach follows the pioneering computational studies of quantum scattering by Goldberg et al.\ \cite{goldberg1967}. Table~\ref{tab:wavepacket} lists the simulation parameters, and Figure~\ref{fig:wavepacket} displays sequential time snapshots.
+
+\begin{table}[h]
+\centering
+\caption{Wave packet simulation parameters.}
+\label{tab:wavepacket}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Parameter & Value \\
+\midrule
+Grid points $N$    & 400 \\
+Spatial domain     & $x \in [-15, 15]$, $\Delta x = 0.075$ \\
+Time step $\Delta t$ & 0.01 \\
+Propagation steps  & 200 ($t_{\max} = 2.0$) \\
+Initial position $x_0$ & $-5.0$ \\
+Initial momentum $k_0$ & 5.0 \\
+Packet width $\sigma$  & 1.0 \\
+Barrier             & Rectangular, $V_0 = 3.0$, width 1.0 \\
+Norm conservation   & $<10^{-6}$ drift \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/wavepacket.png}
+\caption{Temporal snapshots of probability density $|\Psi(x,t)|^2$ during wave packet collision with a rectangular barrier, illustrating spatial bifurcation into transmitted and reflected wave packets.}
+\label{fig:wavepacket}
+\end{figure}
+
+The key observation is that the wave packet does not behave classically. Instead of being entirely reflected or entirely transmitted, the probability density splits continuously into two components propagating in opposite directions. The norm is conserved to better than $10^{-6}$ over the entire simulation, confirming the numerical stability of the Crank--Nicolson integrator.
+
+%---------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+%---------------------------------------------------------------
+
+The central result of this study is that barrier geometry introduces order-of-magnitude changes in tunneling probability, even when the peak height and width are held fixed. This is not a subtle correction. At $W = 5.0$ with $V_0 = 5.0$ and $E = 1.0$, the exponential barrier transmits over two million times more than the rectangular barrier. For any application where accurate tunneling rates matter --- field emission, scanning tunneling microscopy, nuclear fusion, molecular reaction rates --- the shape of the barrier cannot be ignored.
+
+This observation directly parallels the historical development of cold field emission. When Fowler and Nordheim \cite{fowler1928} published their initial model for field emission through an idealized triangular barrier, experimental emission currents exceeded theoretical predictions by orders of magnitude. The discrepancy was resolved only when Nordheim incorporated image-charge barrier rounding via the function $v(y)$ \cite{forbes2007}, and modern analyses by Jensen et al.\ \cite{jensen2022} formalize these geometric modifications using shape factors. Our findings show that this geometric amplification is not merely a specialized artifact of field emission, but a fundamental characteristic of quantum tunneling across all non-rectangular barriers.
+
+The Shape Factor $S$ provides a practical rule of thumb. Since $\log T \propto -2\gamma$ in the WKB limit, and $\gamma_{\text{shape}} = S \cdot \gamma_{\text{rect}}$, the transmission through a non-rectangular barrier scales approximately as:
+\begin{equation}
+    T_{\text{shape}} \approx T_{\text{rect}}^{\,S}.
+    \label{eq:scaling}
+\end{equation}
+This power-law scaling is a simple and practical way to estimate tunneling corrections without re-solving the Schr\"{o}dinger equation from scratch.
+
+Several caveats are worth noting. First, as demonstrated in Section~\ref{sec:area-normalized}, the orders-of-magnitude transmission differences under fixed $V_0$ are overwhelmingly driven by differences in integrated barrier area, not by barrier curvature alone. When all profiles are normalized to the same $\int V(x)\,dx$, the transmission ratios collapse from $\sim 10^4$ to $\sim 3$--$5\times$. The practical implication is clear: the precise \emph{shape} of a barrier is a second-order correction, but failing to account for the effective barrier area (as one does when approximating a smooth barrier by a rectangle of the same peak height) introduces errors of many orders of magnitude. Second, all calculations were performed in natural units ($\hbar = m = 1$). Translating these results to physical systems (e.g., electron tunneling through a 1\,nm oxide layer) requires restoring the appropriate mass and length scales. Third, the WKB-based Shape Factor neglects interference effects and fails near classical turning points, which means it should be treated as an approximate guide rather than an exact predictor.
+
+%---------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+%---------------------------------------------------------------
+
+We developed a lightweight, dependency-free Schr\"{o}dinger equation solver, verified it against analytical benchmarks with sub-0.04\% error, and used it to systematically investigate the role of barrier geometry in quantum tunneling. Our main findings are:
+
+\begin{enumerate}
+    \item Among five non-rectangular profiles tested under identical peak height and width, all produced substantially higher transmission than the rectangular barrier, with the exponential profile showing the largest enhancement (up to $\sim 10^6\times$ at $W = 5.0$). However, when the profiles are normalized to the same integrated area, the differences collapse to a factor of $3$--$5\times$, confirming that the dominant effect is the reduction in total barrier area rather than the detailed curvature.
+    \item The WKB-derived Shape Factor $S$ provides a quantitative link between barrier geometry and tunneling probability, corroborating the physical principles underlying the Nordheim function and Jensen's shape-factor framework in cold field emission \cite{jensen2022}.
+    \item The same numerical framework successfully reproduces tunnel splitting, Morse anharmonicity, band gaps, Anderson localization, resonant tunneling, and wave packet dynamics, demonstrating its generality as an educational and exploratory tool.
+\end{enumerate}
+
+The source code for the solver, all simulation scripts, and the raw data files are available at \url{https://github.com/dakshesh123-rgb/qm-project-website}.
+
+\section*{Acknowledgments}
+I would like to thank my chemistry mentor for guidance on research methodology. Computational tools (Google Antigravity) were used for software engineering support, script development, and typesetting assistance.
+
+%---------------------------------------------------------------
+\begin{thebibliography}{99}
+%---------------------------------------------------------------
+
+\bibitem{griffiths2018}
+D.~J. Griffiths and D.~F. Schroeter, 
+\emph{Introduction to Quantum Mechanics}, 3rd ed.\ (Cambridge University Press, Cambridge, 2018).
+
+\bibitem{fowler1928}
+R.~H. Fowler and L.~Nordheim, 
+``Electron emission in intense electric fields,'' 
+\emph{Proc. R. Soc. Lond. A} \textbf{119}, 173--181 (1928).
+
+\bibitem{forbes2007}
+R.~G. Forbes and J.~H. Deane, 
+``Reformulation of the standard theory of Fowler--Nordheim tunnelling and cold field electron emission,'' 
+\emph{Proc. R. Soc. A} \textbf{463}, 2907--2927 (2007).
+
+\bibitem{jensen2022}
+K.~L. Jensen, D.~A. Shiffler, J.~R. Harris, and I.~M. Rittersdorf, 
+``Gamow factors and current densities in cold field emission,'' 
+\emph{J. Appl. Phys.} \textbf{131}, 154301 (2022).
+
+\bibitem{press2007}
+W.~H. Press, S.~A. Teukolsky, W.~T. Vetterling, and B.~P. Flannery,
+\emph{Numerical Recipes: The Art of Scientific Computing}, 3rd ed.\ (Cambridge University Press, Cambridge, 2007).
+
+\bibitem{anderson1958}
+P.~W. Anderson,
+``Absence of diffusion in certain random lattices,''
+\emph{Phys. Rev.} \textbf{109}, 1492--1505 (1958).
+
+\bibitem{crank1947}
+J.~Crank and P.~Nicolson,
+``A practical method for numerical evaluation of solutions of partial differential equations of the heat-conduction type,''
+\emph{Proc. Cambridge Philos. Soc.} \textbf{43}, 50--67 (1947).
+
+\bibitem{koonin1990}
+S.~E. Koonin and D.~C. Meredith,
+\emph{Computational Physics: Fortran Version} (Addison-Wesley, Reading, MA, 1990).
+
+\bibitem{sprung1993}
+D.~W.~L. Sprung, H.~Wu, and J.~Martorell,
+``Scattering by a finite periodic potential,''
+\emph{Am. J. Phys.} \textbf{61}, 1118--1124 (1993).
+
+\bibitem{goldberg1967}
+A.~Goldberg, H.~M. Schey, and J.~L. Schwartz,
+``Computer-generated motion pictures of one-dimensional quantum-mechanical transmission and reflection phenomena,''
+\emph{Am. J. Phys.} \textbf{35}, 177--186 (1967).
+
+\bibitem{jonsson2004}
+B.~Jonsson and S.~T. Eng,
+``Solving the Schr\"{o}dinger equation in arbitrary quantum-well potential profiles using the transfer matrix method,''
+\emph{IEEE J. Quantum Electron.} \textbf{26}, 2025--2035 (1990).
+
+\bibitem{morse1929}
+P.~M. Morse,
+``Diatomic molecules according to the wave mechanics. II. Vibrational levels,''
+\emph{Phys. Rev.} \textbf{34}, 57--64 (1929).
+
+\end{thebibliography}
+
+\end{document}

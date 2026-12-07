@@ -1,0 +1,26 @@
+name = "lean_ai_workspace"
+version = "0.1.0"
+defaultTargets = ["lean_ai_workspace", "QuantumCert", "quantum_cert", "quantum_cert_phase3"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "LeanAiWorkspace"
+
+[[lean_lib]]
+name = "QuantumCert"
+
+[[lean_exe]]
+name = "lean_ai_workspace"
+root = "Main"
+
+[[lean_exe]]
+name = "quantum_cert"
+root = "CertMain"
+
+[[lean_exe]]
+name = "quantum_cert_phase3"
+root = "CertPhase3Main"

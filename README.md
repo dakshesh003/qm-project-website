@@ -1,71 +1,44 @@
-# Quantum Tunneling Through Non-Standard Barrier Geometries
+# Computational Quantum Transport & Lean 4 Verification (`QuantumCert`)
 
-A computational quantum mechanics project by **Dakshesh Das** exploring a simple question:
+A computational quantum mechanics and formal-verification project by **Dakshesh Das** (`dakshesh236@gmail.com`).
 
-> **Textbooks almost always teach quantum tunneling using flat, rectangular walls. What changes when barriers have realistic, curved shapes instead?**
-
----
-
-## The Idea in Plain English
-
-In classical physics, if you throw a ball at a wall without enough energy to go over it, the ball always bounces back. In quantum mechanics, tiny particles like electrons behave like waves, so part of the wave can leak straight through the barrier—a phenomenon called **quantum tunneling**.
-
-Because solving the Schrödinger equation by hand is only easy for flat rectangular walls, introductory courses usually stick to rectangles. Real-world barriers (in atoms, molecules, microchips, and nuclear fusion) are curved, sloped, or rounded.
-
-To test how much that shape assumption matters, I built a **1D Schrödinger equation solver from scratch in pure Python** (no NumPy or SciPy required) and tested five barrier shapes side by side:
-
-- **Rectangular** (flat wall)
-- **Parabolic** (rounded hill)
-- **Gaussian** (smooth bell curve)
-- **Triangular** (linear slope)
-- **Exponential** (sharp peak with fast decay)
+- **Live Project Site:** https://dakshesh003.github.io/qm-project-website/
+- **Lean 4 Workspace:** https://github.com/dakshesh003/lean_ai_workspace
 
 ---
 
-## What the Simulations Found
+## Repository Index
 
-1. **Shape Changes Tunneling by Millions of Times (at Fixed Height and Width)**
-   - Comparing all five barriers at peak height $V_0 = 5.0$, particle energy $E = 1.0$, and width $W = 5.0$, the **Exponential** barrier transmits roughly **$2.3 \times 10^6$ times** more than the flat **Rectangular** baseline ($3.0 \times 10^{-6}$ vs. $1.3 \times 10^{-12}$).
-   - Rank order from highest to lowest transmission: `Exponential > Triangular > Gaussian > Parabolic > Rectangular`.
+| Directory | Contents | Key Manuscript / Entrypoint |
+|---|---|---|
+| [`phase1/`](phase1/) | Dependency-free pure Python Schrödinger solver (Sturm bisection + inverse iteration), geometric barrier shape-factor study, double-well, Morse, periodic bands, scattering, and TDSE | [`phase1/main.pdf`](phase1/main.pdf), [`phase1/verify_pure_python.py`](phase1/verify_pure_python.py) |
+| [`phase2/`](phase2/) | Disordered resonance anomalies (`#9634`, `#4727`), variational equal-area WKB bounds, $\mathcal{PT}$-symmetry exceptional points, and initial Lean 4 verification | [`phase2/main_phase2.pdf`](phase2/main_phase2.pdf), [`phase2/phase2_research.py`](phase2/phase2_research.py) |
+| [`phase3/`](phase3/) | **Audited & Corrected Phase 3**: AAH transition & random-dimer delocalization vs.\ Fibonacci Cantor-gap/critical regimes (Redheffer S-matrix), wide-domain broadband inverse design ($W=3.00$), Floquet CDT & PAT ($[-80,80]$), 2D Strang–Cayley + Peierls AB ring + fragility controls, and 3D planar Murphy–Good field emission | [`phase3/main_phase3.pdf`](phase3/main_phase3.pdf), [`phase3/run_phase3.py`](phase3/run_phase3.py) |
+| [`quantum_cert_lean/`](quantum_cert_lean/) | Lean 4 (`v4.36.0` + Mathlib) `QuantumCert` library (11 modules, 2,279 non-empty custom LOC, 38 definitions, 80 theorems/lemmas, 38 axiom-audited theorems, 9 exact $\mathbb{Q}/\mathbb{Q}[i]$ witnesses) | [`quantum_cert_lean/CertPhase3Main.lean`](quantum_cert_lean/CertPhase3Main.lean), [`quantum_cert_lean/scripts/audit_quantumcert.lean`](quantum_cert_lean/scripts/audit_quantumcert.lean) |
 
-2. **Why It Happens: The Shape Factor ($S$) & Total Barrier Area**
-   - Using the WKB approximation, I defined a dimensionless **Shape Factor** $S = \gamma_{\text{shape}} / \gamma_{\text{rect}}$, connecting this behavior to field-emission physics (the Nordheim function and Jensen's shape-factor framework).
-   - When all five barriers are scaled to hold the **exact same integrated area** ($A = \int V(x)\,dx = 15.0$), the huge gap shrinks to **$3\times\text{--}5\times$**. That shows the million-fold jump is driven mainly by **how much total barrier area** the particle has to cross, with curvature adding a secondary $3\times\text{--}5\times$ boost.
-
-3. **Verified Against Exact Textbook Math**
-   - Checked the pure-Python finite-difference solver against analytical solutions for the **Infinite Square Well** and **Harmonic Oscillator**—all first six energy levels matched to **under 0.04% error**, with textbook $O(\Delta x^2)$ grid convergence.
-
-4. **Extra Quantum Systems Simulated With the Same Engine**
-   - **Double-Well Tunnel Splitting:** Symmetric/antisymmetric states and exponential splitting decay.
-   - **Morse Potential:** Realistic anharmonic molecular vibrations (compressing energy gaps toward dissociation).
-   - **Crystal Lattice & Disorder:** Energy bands and band gaps in periodic wells, plus **Anderson localization** when random disorder is added.
-   - **Resonant Tunneling:** Double-barrier interference reaching $T \to 1$ at matching de Broglie wavelengths.
-   - **Time-Dependent Wave Packets:** Crank–Nicolson animations showing a wave packet splitting into reflected and transmitted parts at a barrier.
+Root website assets (`index.html`, `dashboard.html`, `main.pdf`, `figures/`) serve the GitHub Pages showcase.
 
 ---
 
-## Visual Highlights
+## Phase 3 Audit Fixes & Reproducibility
 
-| Five Barrier Shapes | Tunneling Across Widths | Wave Packet Splitting |
-| :---: | :---: | :---: |
-| ![Barrier Profiles](figures/barrier_profiles.png) | ![Shape Factor Scaling](figures/shape_factor.png) | ![Wave Packet Scattering](figures/wavepacket.png) |
+Following an independent anomaly audit, the Phase 3 codebase and manuscript (`phase3/main_phase3.pdf`) incorporate these verified corrections:
 
----
-
-## Repository Guide
-
-- [`main.pdf`](main.pdf) — Full research paper (*Numerical Investigation of Quantum Tunneling Through Non-Standard Barrier Geometries*)
-- [`index.html`](index.html) — Project website & interactive presentation
-- [`source_code/verify_pure_python.py`](source_code/verify_pure_python.py) — Dependency-free Python Schrödinger solver (Sturm bisection + inverse iteration)
-- [`figures/`](figures/) — Publication plots generated from the simulation data
-- [`qm_paper.zip`](qm_paper.zip) — Bundled paper source and figures
+1. **Pillar 2 Wide-Domain TDSE & Exact Width (`W = 3.00`):** Expanded TDSE domain to `[-70, 70]` with launch `x0 = -24.0` (eliminating the $2{,}100\times$ tail-overlap/wall-reflection artifact at $\sigma = 4.0$: `1.479e-7` vs.\ exact $k$-integral `1.470e-7`), fixed the `151`-point `W = 3.02` fencepost error via a 150-cell grid (`W = 3.00`), evaluated the WKB ceiling at $E_{\min} = 0.85$ ($\gamma \le 8.6429$), and generated a non-trivial 25-bin quantized `BroadbandWkbCert`.
+2. **Pillar 1 Critical vs. Gap & Redheffer S-Matrix:** Replaced float64 transfer-matrix overflow with an unconditionally stable Redheffer star-product S-matrix (`|T + R - 1| <= 1.50e-12`), separated Anderson arithmetic mean $\langle T \rangle = 1.345 \times 10^{-4}$ from log-normal typical $T_{\mathrm{typ}} = 4.112 \times 10^{-10}$, and contrasted Fibonacci Cantor-gap decay ($E = 3.0$, $T = 2.860 \times 10^{-48}$) against critical-state transmission ($E = 2.4$, $T = 0.7467$).
+3. **Pillar 3 PAT Domain & CDT Multi-Level Shift:** Expanded PAT domain to `[-80, 80]` (boundary density $\le 8.97 \times 10^{-14}$) and documented the cosine drive $F_0 x \cos(\omega t)$ and multi-level shift ($u = 2.20$ vs.\ $2.405$).
+4. **Pillar 4 2D Control & AB Fragility:** Added explicit 2D potential equations, a $y$-uniform on-axis thinning control ($P_T = 0.7713$ vs.\ $0.2520$ nozzle and $0.0613$ slab), and 1-site/disorder AB ring fragility checks.
+5. **Pillar 5 3D Murphy–Good Scaling:** Adopted the consistent 3D planar supply function $N_{\mathrm{3D}}(E_x) = \frac{k_B T}{2\pi^2} \ln(1 + e^{(E_F - E_x)/k_B T})$ with $\ln(J_{\mathrm{3D}}/F^2)$ vs.\ $1/F$ (alongside 1D Landauer $J_{\mathrm{1D}}$ scaling as $F^1 e^{-b/F}$).
 
 ---
 
-## Quick Start (Run the Solver Locally)
+## Quick Start
 
 ```bash
-python3 source_code/verify_pure_python.py
-```
+# Run Phase 1 dependency-free solver
+python3 phase1/verify_pure_python.py
 
-Requires only standard **Python 3**—zero external packages needed.
+# Regenerate Phase 3 data and figures (requires NumPy + Matplotlib)
+PYTHONPATH=phase3 python3 phase3/run_phase3.py
+python3 phase3/generate_phase3_figures.py
+```

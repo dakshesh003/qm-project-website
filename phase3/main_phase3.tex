@@ -1,0 +1,184 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{authblk}
+\usepackage{graphicx}
+\usepackage{bm}
+\usepackage{hyperref}
+\usepackage{physics}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=0.85in]{geometry}
+
+\begin{document}
+
+\title{Phase Transitions, Broadband Inverse Design, Floquet Coherent Control, and 2D Peierls Transport: Phase~3 Computational and Lean~4 Verified Quantum Study}
+
+\author{Dakshesh Das}
+\affil{Independent Student Researcher \\ \texttt{dakshesh236@gmail.com} \\ \url{https://github.com/dakshesh003/qm-project-website} \quad|\quad \url{https://github.com/dakshesh003/lean_ai_workspace}}
+
+\date{\today}
+
+\maketitle
+
+\begin{abstract}
+Building on Phase~1 (geometric barrier tunneling) and Phase~2 (resonant disordered anomalies, variational WKB bounds, $\mathcal{PT}$-symmetry breaking, and initial \texttt{QuantumCert} Lean~4 verification), this Phase~3 investigation extends our computational and formally verified quantum transport framework across five fronts: (1)~Aubry--Andr\'{e}--Harper self-dual localization transitions ($\lambda_c = 2t$), critical vs.\ gap regimes in Fibonacci quasicrystals ($T = 0.7467$ near a critical eigenstate at $E = 2.4$ vs.\ $T = 2.860 \times 10^{-48}$ inside the Cantor gap at $E = 3.0$), and Dunlap--Wu--Phillips random-dimer delocalization ($T = 1.0000$ across $L = 320$ sites via $M_b^2 = -I$ vs.\ Anderson arithmetic mean $\langle T \rangle = 1.345 \times 10^{-4}$ and typical transmission $T_{\mathrm{typ}} = 4.112 \times 10^{-10}$), computed without overflow via Redheffer star-product S-matrices; (2)~multi-objective broadband equal-area ($V \ge 0$, $A = 15.0$, $W = 3.00$) inverse design across $E \in [0.85, 1.15]$, lifting minimum band transmission by $3.77 \times 10^4\times$ ($2.653 \times 10^{-3}$ vs.\ $7.044 \times 10^{-8}$) and wide-domain Crank--Nicolson wave-packet transmission by $111\times$ at $\sigma = 1.5$ ($5.001 \times 10^{-3}$ vs.\ $4.506 \times 10^{-5}$) and $36{,}900\times$ at $\sigma = 4.0$ ($5.456 \times 10^{-3}$ vs.\ $1.479 \times 10^{-7}$), while remaining strictly under the $E_{\min} = 0.85$ WKB ceiling $\gamma \le 8.6429$; (3)~time-dependent Floquet control demonstrating Coherent Destruction of Tunneling (CDT) with $88.7\%$ double-well freeze at $u = 2.20$ ($87.2\%$ at the $J_0$ root $u = 2.405$ vs.\ $0.87\%$ undriven survival) and $866\times$ Photon-Assisted Tunneling (PAT) sideband enhancement ($4.810 \times 10^{-5} \to 0.04165$) in reflection-free domains; (4)~2D Strang--Cayley equal-volume waveguide tunneling ($P_T = 0.2520$ converging nozzle vs.\ $0.0613$ flat slab at identical 2D volume $64.0$, benchmarked against a $y$-uniform on-axis control) and Peierls Aharonov--Bohm interferometry ($T_{\min} = 1.63 \times 10^{-32}$, $T_{\max} = 0.9993$); and (5)~3D planar Murphy--Good field-emission current $J_{\mathrm{3D}}(F)$ predictions linking cavity resonances to an $11.1\times$ boost ($1.459 \times 10^{-3}$ vs.\ $1.312 \times 10^{-4}$ at $F = 2.40$). Core algebraic and discrete-conservation laws are machine-checked in Lean~4 (\texttt{v4.36.0} + \texttt{Mathlib}) across 11 \texttt{QuantumCert} modules ($2{,}279$ non-empty custom LOC, 38 definitions, 80 theorems/lemmas, 38 axiom-audited theorems within standard axioms) alongside 9 exact $\mathbb{Q}/\mathbb{Q}[i]$ certificates.
+\end{abstract}
+
+\section{Introduction, Units, and Conventions}
+\label{sec:intro}
+Phases~1 and~2 established that non-standard barrier curvature alters tunneling by $10^6\times$ at fixed height, while quasi-bound defect cavities and Fabry--P\'{e}rot Bragg geometries bypass the naive equal-area WKB decay law via coherent interference. Phase~3 transitions from static 1D single-energy barriers to five regimes central to mesoscopic physics and quantum control: (i)~correlated versus uncorrelated localization and quasicrystal critical spectra up to $L = 320$ sites, (ii)~broadband inverse design validated with wide-domain Crank--Nicolson TDSE wave packets, (iii)~time-dependent Floquet driving, (iv)~two-dimensional Strang--Cayley equal-volume waveguides and topological Peierls Aharonov--Bohm interferometry, and (v)~3D planar Murphy--Good field-emission observables $J_{\mathrm{3D}}(F)$, paired with expanded Lean~4 formal proofs in \texttt{QuantumCert}.
+
+\paragraph{Units and Wave-Packet Conventions.}
+Throughout this work we adopt natural atomic-style units $\hbar = m = 1$, so $\hbar^2/(2m) = 1/2$ and the kinetic tight-binding hopping on uniform grid spacing $\Delta x$ is $t_{\mathrm{hop}} = 1/(2\Delta x^2)$, yielding exact lattice dispersion $2\Delta x^2 E = 2 - 2\cos\theta$. Every 1D and 2D time-dependent wave-packet benchmark initializes a normalized Gaussian wave packet parameterized by spatial width $\sigma$ and carrier momentum $k_0 = \sqrt{2E_0}$:
+\begin{equation}
+\psi(x, 0) = \mathcal{N}\exp\!\left(-\frac{(x - x_0)^2}{2\sigma^2} + i k_0 x\right),
+\qquad |\tilde{\psi}(k)|^2 \propto \exp\!\left(-\sigma^2(k - k_0)^2\right),
+\end{equation}
+and integrates the TDSE via unitary second-order Crank--Nicolson steps with midpoint potential evaluation $V(x, t_{s+1/2})$.
+
+\section{Pillar 1: Quasiperiodic Criticality and Random-Dimer Delocalization}
+\label{sec:p1}
+To probe the boundary between Anderson localization, quasicrystal criticality, and resonant transparency, we compare three aperiodic tight-binding chains on a discrete lattice ($t = 1$, $\Delta x = 1/\sqrt{2}$, $2\Delta x^2 = 1$) padded with $4$ zero-potential lead sites per side: (a)~the Aubry--Andr\'{e}--Harper (AAH) model $V_j = \lambda \cos(2\pi \beta j + \phi)$ with golden ratio $\beta = (\sqrt{5}-1)/2$ and $\phi = 0.37$ on $N = 233$ sites, (b)~uncorrelated random Anderson monomers $V_j \in \{0, 1\}$, (c)~Dunlap--Wu--Phillips random dimers $(0,0)$ vs.\ $(1,1)$ \cite{Dunlap1990} at exact dimer resonance $E_{\mathrm{res}} = 2 + V_b = 3.0$ and off-resonance $E = 2.4$, and (d)~deterministic Fibonacci quasicrystals ($A \to AB$, $B \to A$ with $V_A = 0, V_B = 1$) across lengths $L \in \{10, 20, 40, 80, 160, 320\}$ (80 disorder trials per length).
+
+To eliminate the $\sim 10^{31}$ float64 dynamic-range overflow of backward transfer-matrix multiplication when $T \sim 10^{-48}$, we compose single-site scattering matrices $S_j$ via the unconditionally stable Redheffer star product $S_A \star S_B$. Across all $L \le 320$ sweeps, the Redheffer S-matrix maintains machine-precision unitarity $|T + R - 1| \le 1.50 \times 10^{-12}$ while matching exact arbitrary-precision transfer calculations ($T = 2.8604 \times 10^{-48}$ at $L = 320$, $E = 3.0$).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/phase3_localization_dimer.png}
+\caption{Left: Aubry--Andr\'{e}--Harper metal--insulator transition across all $N=233$ eigenstates at the self-dual critical point $\lambda_c = 2t$. Right: Length scaling contrasting exact $T = 1.0000$ random-dimer delocalization ($M_b^2 = -I$), log-normal Anderson mean $\langle T \rangle$ vs.\ typical $T_{\mathrm{typ}} = e^{-2\gamma_L L}$, and Fibonacci transmission inside a Cantor gap ($E = 3.0$) versus near a critical eigenstate ($E = 2.4$).}
+\label{fig:p1}
+\end{figure}
+
+As shown in Figure~\ref{fig:p1}, the AAH mean Inverse Participation Ratio ($\mathrm{IPR} = \sum |\psi_j|^4 / (\sum |\psi_j|^2)^2$) remains extended below duality ($\mathrm{IPR} = 0.0069$ at $\lambda = 0.2$, $0.0304$ at $\lambda = 1.8$) before jumping sharply across $\lambda_c = 2.0$ ($\mathrm{IPR} = 0.0913 \to 0.2671$ at $\lambda = 2.2$, reaching $0.6762$ at $\lambda = 4.0$) while band-center ($E = 2.0$) transmission drops from $1.0000$ to $1.66 \times 10^{-140}$.
+
+Crucially, Figure~\ref{fig:p1} highlights two distinct physical mechanisms that are frequently conflated:
+\begin{itemize}
+\item \textbf{Fibonacci critical states vs.\ Cantor gaps:} A 1D Fibonacci quasicrystal has \emph{zero} localized eigenstates; its spectrum is a zero-measure Cantor set of critical (multifractal) states with vanishing Lyapunov exponent on the spectrum \cite{Kohmoto1983,Kohmoto1987,Suto1987}. Exact diagonalization of the $L = 320$ Fibonacci chain shows that $E = 3.0$ falls deep inside a wide forbidden Cantor gap $[2.7973, 3.4810]$ ($\Delta E = 0.2027$ from the nearest eigenstate), producing evanescent Bragg-gap decay ($T = 2.860 \times 10^{-48}$). Probing the same chain at $E = 2.4$ ($\Delta E = 0.0008$ from the critical eigenstate at $2.3992$) lifts transmission by 47 orders of magnitude to $T = 0.7467$.
+\item \textbf{Mean vs.\ typical Anderson scaling:} Because 1D Anderson transmission follows a heavy-tailed log-normal distribution, rare resonant samples dominate the arithmetic average ($\langle T \rangle = 1.345 \times 10^{-4}$ at $L = 320$). The true typical scale is the geometric mean $T_{\mathrm{typ}} = \exp\langle \ln T \rangle = e^{-2\gamma_L L} = 4.112 \times 10^{-10}$ ($\gamma_L = 0.0338$), five orders of magnitude lower. By contrast, random dimers at $E_{\mathrm{res}} = 3.0$ satisfy $\mathrm{Tr}(M_b) = 0 \implies M_b^2 = -I$ (proved in \texttt{QuantumCert/TransferSL2.lean}), preserving $T = 1.0000$ across all $L \le 320$ (off-resonance $E = 2.4$ decays with $T_{\mathrm{typ}} = 2.264 \times 10^{-4}$, $\gamma_L = 0.0131$).
+\end{itemize}
+
+\section{Pillar 2: Broadband Equal-Area Inverse Design ($V \ge 0$, $A = 15.0$, $W = 3.00$)}
+\label{sec:p2}
+Phase~2 optimized transmission at a single energy $E = 1.0$. Here we perform multi-start log-curriculum evolutionary optimization on a cell-centered core grid ($150$ cells of $\Delta x = 0.02$ spanning $x \in [-1.5, 1.5]$ with exact width $W = 3.00$, $A = 15.0$, $V \ge 0$, avoiding the $151$-point $W_{\mathrm{eff}} = 3.02$ fencepost bias) targeting the $30\%$ passband $E \in [0.85, 1.15]$. Every barrier is validated dynamically with Crank--Nicolson TDSE wave packets on an expanded box $x \in [-70, 70]$ launched from $x_0 = -24.0$ ($\Delta x = 0.04$, $\Delta t = 0.02$, $1{,}500$ steps, $t = 30.0$, initial overlap $P_{\mathrm{init}}(x > -1.5) < 10^{-15}$, boundary density $< 10^{-13}$, norm drift $\le 1.09 \times 10^{-12}$), and cross-checked against the exact momentum-space integral $\int |\tilde{\psi}(k)|^2 T(E(k))\,dk$.
+
+\begin{table}[H]
+\centering
+\caption{Equal-area ($A = 15.0$, $W = 3.00$, $V \ge 0$) broadband performance, WKB exponents, and wide-domain TDSE vs.\ exact $k$-integral wave-packet transmission.}
+\label{tab:broadband}
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Geometry & $\gamma(0.85)$ & $\bar{T}_{\mathrm{band}}$ & $T_{\min,\mathrm{band}}$ & $P_T(\sigma\!=\!4)$ [Exact] & $P_T(\sigma\!=\!1.5)$ [Exact] \\
+\midrule
+Uniform Rectangle & $8.6429$ & $1.13\!\times\!10^{-7}$ & $7.04\!\times\!10^{-8}$ & $1.48\!\times\!10^{-7}$ [$1.47\!\times\!10^{-7}$] & $4.51\!\times\!10^{-5}$ [$4.60\!\times\!10^{-5}$] \\
+Monochromatic (16m) & $2.6877$ & $0.00527$ & $0.00264$ & $0.00583$ [$0.00575$] & $0.00537$ [$0.00527$] \\
+Broadband Min-Max (16m) & $2.6899$ & $0.00502$ & $0.00265$ & $0.00546$ [$0.00536$] & $0.00500$ [$0.00490$] \\
+Smooth 4-Mode Cavity & $5.7003$ & $0.07802$ & $4.91\!\times\!10^{-5}$ & $4.03\!\times\!10^{-4}$ [$0.00964$] & $2.68\!\times\!10^{-4}$ [$0.00212$] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/phase3_broadband_inverse.png}
+\caption{Left: Optimal equal-area ($A = 15.0$, $W = 3.00$, $V \ge 0$) barriers under broadband min-max and smooth 4-mode constraints. Right: Spectral transmission across $E \in [0.3, 1.8]$ compared to the Dirac-delta limit $15\,\delta(x)$, confirming a $3.77 \times 10^4\times$ passband floor gain over the uniform rectangle.}
+\label{fig:p2}
+\end{figure}
+
+Table~\ref{tab:broadband} and Figure~\ref{fig:p2} resolve three subtle physical and numerical behaviors:
+\begin{enumerate}
+\item \textbf{Physical wave-packet ordering:} For the uniform rectangle, the broadband packet ($\sigma = 1.5$, wider $\Delta k \propto 1/\sigma$) penetrates far more strongly ($4.51 \times 10^{-5}$) than the narrow-band packet ($\sigma = 4.0$, $1.48 \times 10^{-7}$), matching the exact momentum-space integral within $2.1\%$. Relative to the uniform rectangle, the 16-mode broadband design lifts $P_T(\sigma = 1.5)$ by $111\times$ and $P_T(\sigma = 4.0)$ by $36{,}900\times$.
+\item \textbf{Dirac-delta limit and grid convergence:} Under $V \ge 0$ and fixed area $A = 15.0$, collapsing all area into $V(x) = 15\,\delta(x)$ minimizes $\gamma_{\mathrm{WKB}} \to 0$ and sets the exact point-barrier limit $T_\delta(E) = 1/(1 + A^2/(2E))$ ($0.00750$ at $E = 0.85$, $0.00881$ at $E = 1.0$). Both 16-mode designs approach this limit via a sharp central spike ($V_{\max} \approx 114$) flanked by small edge reflectors. A steady-state grid check on \texttt{broadband\_16} at $E = 1.0$ yields $T = 0.00491$ ($\Delta x = 0.02$) vs.\ $0.00502$ ($\Delta x = 0.04$, $2.2\%$ difference). For the high-$Q$ \texttt{smooth\_4} Fabry--P\'{e}rot cavity ($T_{\max} = 0.9985$), finite-time $P_T(t = 30)$ remains below the stationary $k$-integral because $1.66\%$ ($\sigma = 4.0$) of the resonant amplitude remains trapped inside the barrier core ($P_{\mathrm{core}} = 0.0166$) at $t = 30$.
+\item \textbf{Valid passband WKB ceiling:} Because $\gamma(E)$ increases monotonically as $E$ decreases, the uniform-barrier Cauchy--Schwarz ceiling $\gamma(E) \le \sqrt{2W(A - EW)}$ must be evaluated at the lower passband edge $E_{\min} = 0.85$ ($\gamma \le 8.6429$ at $W = 3.00$, vs.\ $8.4853$ at $E = 1.0$). All four designs strictly obey $\gamma(E) \le 8.6429$ across $E \in [0.85, 1.15]$, and our quantized 25-bin non-uniform profile of \texttt{broadband\_16} ($\Delta x_{\mathrm{cert}} = 3/25 = 0.12$) passes \texttt{BroadbandWkbCert} across $\{0.85, 1.00, 1.15\}$.
+\end{enumerate}
+
+\section{Pillar 3: Floquet Coherent Control and Photon-Assisted Tunneling}
+\label{sec:p3}
+Propagating the TDSE under periodic drives $V(x,t)$ via Crank--Nicolson (norm drift $\le 6.20 \times 10^{-14}$ for CDT and $\le 2.61 \times 10^{-13}$ for PAT) demonstrates coherent suppression and enhancement of tunneling (Figure~\ref{fig:p3}):
+\begin{enumerate}
+\item \textbf{Coherent Destruction of Tunneling (CDT) \cite{Grossmann1991,Grifoni1998}:} In a quartic double well $V(x) = V_b((x/d)^2 - 1)^2$ ($V_b = 7.0$, $d = 1.0$, box $[-5, 5]$, $\Delta x = 0.05$, $\Delta t = 0.015$, ground doublet $E_0 = 3.3132$, $E_1 = 3.5509$, $\Delta E = 0.2376$, $E_2 = 8.0391$) driven by a cosine field $F_0 x \cos(\omega t)$ at $\omega = 1.8$ ($d_{\mathrm{eff}} = |\langle \psi_0 | x | \psi_1 \rangle| = 0.8651$), an undriven left-well state tunnels to $\min_t P_{\mathrm{left}} = 0.0087$. Sweeping $u = 2F_0 d_{\mathrm{eff}}/\omega$ freezes tunneling near the first Bessel $J_0$ root ($u = 2.405$, $\min_t P_{\mathrm{left}} = 0.8720$), peaking slightly lower at $u = 2.20$ ($\min_t P_{\mathrm{left}} = 0.8870$). This downward shift from $2.405$ to $2.20$ is a genuine finite-frequency multi-level effect: the two-level $J_0(u)$ approximation requires $\omega \gg \Delta E$ with decoupled excited states, whereas here $\omega / \Delta E = 7.57$ and $(E_2 - E_1)/\omega = 2.49$, enabling virtual multi-photon mixing with the excited doublet.
+\item \textbf{Photon-Assisted Tunneling (PAT) \cite{TienGordon1963,ButtikerLandauer1982}:} Modulating a rectangular barrier ($V_0 = 5.0$, $W = 2.0$, $\omega = 2.0$) via $V(x,t) = V_0(x)(1 + \alpha \cos \omega t)$ on a wide domain $x \in [-80, 80]$ ($x_0 = -12.0$, $\sigma = 2.5$, $\Delta x = 0.04$, $\Delta t = 0.015$, $1{,}000$ steps, boundary density $\le 8.97 \times 10^{-14}$ preventing $n=3$ sideband reflections) increases wave-packet transmission ($E_0 = 1.0$) monotonically from $4.810 \times 10^{-5}$ ($\alpha = 0$) to $3.252 \times 10^{-4}$ ($\alpha = 0.2$), $0.00322$ ($\alpha = 0.4$), $0.01444$ ($\alpha = 0.6$), and $0.04165$ ($\alpha = 0.8$, an $866\times$ boost). Transmitted momentum spectra resolve clean discrete Floquet sidebands at $E_0 + n\omega$ ($n = 1, 2, 3$).
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/phase3_floquet_cdt_pat.png}
+\caption{Left: Coherent Destruction of Tunneling freezing left-well survival up to $88.7\%$ at $u = 2.20$ ($87.2\%$ at the $J_0$ root $u = 2.405$). Right: Reflection-free ($[-80, 80]$) photon-assisted tunneling momentum spectra resolving discrete $E_0 + n\omega$ ($n=1,2,3$) sidebands at $\alpha = 0.6$.}
+\label{fig:p3}
+\end{figure}
+
+\section{Pillar 4: 2D Strang--Cayley Geometries and Peierls Interferometry}
+\label{sec:p4}
+Extending to two spatial dimensions $(x,y) \in [-8,8]\times[-4,4]$ ($\Delta x = \Delta y = 0.10$, $\Delta t = 0.025$, $200$ steps to $t = 5.0$), we initialize a Gaussian packet ($\sigma_x = 0.9$, $\sigma_y = 1.5$, $x_0 = -4.0$, $E_0 = 1.6$) and propagate via an exactly unitary second-order Strang-split Cayley scheme ($U_x(\Delta t/2) U_y(\Delta t) U_x(\Delta t/2)$, max norm drift $\le 7.04 \times 10^{-14}$). All three 2D barriers are confined to $|x| \le 1.0$ and normalized to exact 2D volume $\iint V\,dx\,dy = 64.0$:
+\begin{align}
+V_{\mathrm{slab}}(x,y) &= c_{\mathrm{s}}, \\
+V_{\mathrm{nozzle}}(x,y) &= c_{\mathrm{n}}\left(1 - 0.92\,e^{-y^2/(2\cdot 0.55^2)}\right)\left(1 + 0.4\cos\!\frac{\pi x}{2}\right), \\
+V_{\mathrm{slit}}(x,y) &= c_{\mathrm{d}}\left[1 - 0.90\left(e^{-(y - 1.1)^2/(2\cdot 0.35^2)} + e^{-(y + 1.1)^2/(2\cdot 0.35^2)}\right)\right].
+\end{align}
+The uniform slab transmits $P_T = 0.0613$, the double-slit aperture transmits $P_T = 0.1878$ ($3.06\times$), and the converging nozzle transmits $P_T = 0.2520$ ($4.11\times$ at identical volume $64.0$). To separate geometric redistribution from on-axis barrier thinning, an unconstrained $y$-uniform control $V_{\mathrm{ctrl}}(x,y) = V_{\mathrm{nozzle}}(x,0)$ (2D volume $6.07$, on-axis area $0.75$ vs.\ $7.90$ for the slab) yields $P_T = 0.7713$. Thus, the $4.11\times$ enhancement over the equal-volume slab arises from concentrating potential volume into lateral confining walls ($V_{\max} = 5.23$) to thin the central aperture ($V_{\max}(y\!=\!0) = 0.418$), while those lateral walls still reflect the outer transverse wings of the $\sigma_y = 1.5$ packet relative to the unconstrained thin barrier.
+
+Separately, solving the Caroli--Landauer Green's function on a 24-site tight-binding ring ($t = 1$, on-site $2t$, $\theta = 0.95$, $E = 2t(1 - \cos\theta) = 0.8366$ chosen inside the band away from $\pi/2$, upper-arm Peierls links $t e^{i\phi}$ with exact Hermiticity error $0.0$) yields $100\%$-contrast Aharonov--Bohm oscillations ($T_{\min} = 1.63 \times 10^{-32}$ at $\Phi/\Phi_0 = 0.5, 1.5$; $T_{\max} = 0.9993$; period error $3.44 \times 10^{-15}$; Figure~\ref{fig:p4}). Fragility tests at $\Phi/\Phi_0 = 0.5$ confirm that exact destructive cancellation relies strictly on symmetry and phase coherence: shifting the right lead by one site ($11$ vs.\ $13$ arm edges) raises transmission to $T = 0.3053$, and adding $5\%$ on-site disorder ($W = 0.05t$) lifts transmission by 29 orders of magnitude to $T = 3.972 \times 10^{-3}$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/phase3_2d_peierls_ab.png}
+\caption{Left \& Center: 2D Strang--Cayley probability density $|\psi(x,y)|^2$ and barrier contours comparing equal-volume 2D slab ($P_T = 0.061$) vs.\ converging quantum nozzle ($P_T = 0.252$). Right: Aharonov--Bohm ring transmission $T(\Phi/\Phi_0)$ via Peierls phases.}
+\label{fig:p4}
+\end{figure}
+
+\section{Pillar 5: 3D Murphy--Good Field Emission and Lean~4 Verification}
+\label{sec:p5}
+To maintain dimensional consistency with the canonical $\ln(J/F^2)$ vs.\ $1/F$ Fowler--Nordheim scaling law \cite{FowlerNordheim1928} (where the $F^2$ prefactor originates from integrating over two transverse momentum modes in a 3D electron gas), we integrate $T(E_x; F)$ against the physical 3D planar supply function ($\hbar = m = 1$, $E_F = 1.2$, $k_B T = 0.08$, $V_0 = 4.5$, $\Delta x = 0.025$):
+\begin{equation}
+J_{\mathrm{3D}}(F) = \frac{k_B T}{2\pi^2} \int_{0.05}^{2.50} T(E_x; F)\,\ln\!\left(1 + \exp\!\left(\frac{E_F - E_x}{k_B T}\right)\right) dE_x.
+\end{equation}
+For $x \ge 0$ (clamped at zero), we compare four emitter geometries: triangular Fowler--Nordheim $V_{\mathrm{FN}}(x) = \max(V_0 - Fx, 0)$, image-rounded Schottky--Nordheim $V_{\mathrm{SN}}(x) = \max(V_0 - Fx - 0.35/(x + 0.12), 0)$, resonant defect cavity $V_{\mathrm{FN}}(x) - 4.2\,e^{-(x - 0.85)^2/(2\cdot 0.14^2)}$ inside $x < V_0/F$, and Bragg-modulated emitter $\max(V_{\mathrm{FN}}(x) + 2.2\cos(4.8x)e^{-(x-1.1)^2/(2\cdot 0.8^2)}, 0)$ inside $x < V_0/F$. At $F = 2.40$, the resonant defect cavity delivers $J_{\mathrm{3D}} = 1.459 \times 10^{-3}$ ($11.1\times$ over triangular FN $1.312 \times 10^{-4}$ and $3.20\times$ over Schottky--Nordheim $4.567 \times 10^{-4}$; Figure~\ref{fig:p5}). For comparison, a strictly 1D Landauer emitter $J_{\mathrm{1D}}(F) = \frac{1}{2\pi}\int T(E; F)\,(1 + e^{(E - E_F)/(k_B T)})^{-1}\,dE$ scales as $F^1 e^{-b/F}$ ($J_{\mathrm{1D}}(2.40) = 1.259 \times 10^{-3}$ triangular vs.\ $1.526 \times 10^{-2}$ defect cavity).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/phase3_field_emission_fn.png}
+\caption{Left: 3D planar Murphy--Good field-emission current $J_{\mathrm{3D}}(F)$ across four emitter geometries. Right: Consistent $\ln(J_{\mathrm{3D}}/F^2)$ vs.\ $1/F$ Fowler--Nordheim plot highlighting resonant enhancement.}
+\label{fig:p5}
+\end{figure}
+
+Finally, Table~\ref{tab:lean3} summarizes our expanded Lean~4 \texttt{QuantumCert} library (\texttt{v4.36.0} + \texttt{Mathlib}). Across 11 custom library modules ($2{,}279$ non-empty custom lines of Lean code, $38$ custom definitions/structures, and $80$ custom theorems/lemmas, plus $135$ LOC in the entrypoints), all $38$ public theorems audited by \texttt{audit\_quantumcert.lean} depend strictly on the standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) with zero \texttt{sorry}, and all $9$ exact $\mathbb{Q}/\mathbb{Q}[i]$ certificates in \texttt{CertMain.lean} and \texttt{CertPhase3Main.lean} (including the non-uniform 25-bin quantized \texttt{Broadband\-WkbCert} across $\{0.85, 1.00, 1.15\}$) verify constructively.
+
+\begin{table}[H]
+\centering
+\caption{Phase~3 extensions to the machine-checked \texttt{QuantumCert} Lean~4 suite.}
+\label{tab:lean3}
+{\small
+\begin{tabular}{@{}lp{8.6cm}@{}}
+\toprule
+Module / Certificate & Verified Theorems and Exact Witnesses \\
+\midrule
+\texttt{TransferSL2.lean} & $\det(T_j) = 1$, chain $\mathrm{SL}(2)$ invariance, dimer $M_b^2 = -I$, $\mathcal{PT}$ law $(1-T)^2 = R_L R_R$ \cite{Ge2012} \\
+\texttt{PeierlsGauge2D.lean} & Skew-conjugate Peierls Hermiticity, $U(1)$ norm \& expectation gauge invariance \\
+\texttt{CayleyUnitarity.lean} & Arbitrary time-dependent step chain $\|\psi_K\|_2^2 = \|\psi_0\|_2^2$ \\
+\texttt{Phase3Certs.lean} & Soundness for \texttt{ScatteringQiCert}, \texttt{CayleyStepCert}, \texttt{PTUnbrokenCert}, \texttt{BroadbandWkbCert}, \texttt{Peierls2DCert} \\
+\texttt{CertPhase3Main.lean} & 5 Phase~3 $\mathbb{Q}/\mathbb{Q}[i]$ witnesses (\texttt{RandomDimerQiCert} $B\!=\!0$, TDSE, $\mathcal{PT}$, AB, non-uniform Broadband WKB) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Conclusion and Trust Boundaries}
+\label{sec:conclusion}
+Phase~3 unifies aperiodic criticality and random-dimer transparency, broadband equal-area inverse design, Floquet CDT/PAT dynamical control, 2D equal-volume waveguide apertures, Peierls Aharonov--Bohm topology, and 3D planar field emission alongside \texttt{QuantumCert} formal verification. We explicitly delineate the trust boundary between our formal proofs and numerical experiments: Lean~4 provides machine-checked guarantees over exact mathematical models ($\mathbb{R}$, $\mathbb{C}$, $\mathbb{Q}$, and $\mathbb{Q}[i]$ discrete Hamiltonians, WKB concave envelopes, unitary Cayley steps, unbroken $\mathcal{PT}$ eigenpairs, and Peierls Hermiticity), whereas the Python \texttt{float64} pipelines handle continuous-space discretization, evolutionary barrier search, finite-domain TDSE propagation, and 2D Strang splitting—making independent grid-convergence, domain-size, and analytical-limit checks indispensable companions to formal proof.
+
+\begin{thebibliography}{99}
+\bibitem{Dunlap1990} D.~H. Dunlap, H.-L. Wu, and P.~W. Phillips, ``Absence of localization in a random-dimer model,'' \emph{Phys.\ Rev.\ Lett.} \textbf{65}, 88 (1990).
+\bibitem{Kohmoto1983} M.~Kohmoto, L.~P. Kadanoff, and C.~Tang, ``Localization problem in one dimension: Mapping and escape,'' \emph{Phys.\ Rev.\ Lett.} \textbf{50}, 1870 (1983).
+\bibitem{Kohmoto1987} M.~Kohmoto, B.~Sutherland, and C.~Tang, ``Critical wave functions and a Cantor-set spectrum of a one-dimensional quasicrystal model,'' \emph{Phys.\ Rev.\ B} \textbf{35}, 1020 (1987).
+\bibitem{Suto1987} A.~S\"{u}t\H{o}, ``The spectrum of a quasiperiodic Schr\"{o}dinger operator,'' \emph{Commun.\ Math.\ Phys.} \textbf{111}, 409 (1987); ``Singular continuous spectrum on a Cantor set of zero Lebesgue measure for the Fibonacci Hamiltonian,'' \emph{J.\ Stat.\ Phys.} \textbf{56}, 525 (1989).
+\bibitem{Grossmann1991} F.~Grossmann, T.~Dittrich, P.~Jung, and P.~H\"{a}nggi, ``Coherent destruction of tunneling,'' \emph{Phys.\ Rev.\ Lett.} \textbf{67}, 516 (1991).
+\bibitem{Grifoni1998} M.~Grifoni and P.~H\"{a}nggi, ``Driven quantum tunneling,'' \emph{Phys.\ Rep.} \textbf{304}, 229 (1998).
+\bibitem{TienGordon1963} P.~K. Tien and J.~P. Gordon, ``Multiphoton process observed in the interaction of microwave fields with the tunneling between superconductor films,'' \emph{Phys.\ Rev.} \textbf{129}, 647 (1963).
+\bibitem{ButtikerLandauer1982} M.~B\"{u}ttiker and R.~Landauer, ``Traversal time for tunneling,'' \emph{Phys.\ Rev.\ Lett.} \textbf{49}, 1739 (1982).
+\bibitem{FowlerNordheim1928} R.~H. Fowler and L.~Nordheim, ``Electron emission in intense electric fields,'' \emph{Proc.\ R.\ Soc.\ A} \textbf{119}, 173 (1928).
+\bibitem{Ge2012} L.~Ge, Y.~D. Chong, and A.~D. Stone, ``Conservation relations and anisotropic transmission resonances in one-dimensional $\mathcal{PT}$-symmetric photonic heterostructures,'' \emph{Phys.\ Rev.\ A} \textbf{85}, 023802 (2012).
+\end{thebibliography}
+
+\end{document}
